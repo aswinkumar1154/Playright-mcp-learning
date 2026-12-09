@@ -1,0 +1,5 @@
+quantity,label
+0,zero
+-5,negative
+11,above maximum
+100,far above maximum

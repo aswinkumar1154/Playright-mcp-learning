@@ -1,0 +1,7 @@
+[
+  { "sku": "LAPTOP-PRO", "price": 1299, "stock": 25 },
+  { "sku": "MOUSE-WL", "price": 29.99, "stock": 100 },
+  { "sku": "DOCK-USBC", "price": 89.5, "stock": 40 },
+  { "sku": "KEYB-MECH", "price": 119, "stock": 3 },
+  { "sku": "MON-4K", "price": 349, "stock": 0 }
+]

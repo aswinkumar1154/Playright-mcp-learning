@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI E2E Automation Studio — Interactive presentation</title>
+</head>
+<body>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="laser" id="laser" aria-hidden="true"></div>
+
+<header class="topbar">
+  <span class="brand">◆ Automation Studio</span>
+  <span class="live-status" id="live-status" role="status" aria-live="polite">Checking Studio…</span>
+  <span class="timer" id="timer" title="Presenter timer (T to start/pause, R to reset)">00:00</span>
+  <button class="ghost" id="assistant-toggle" aria-expanded="false" aria-controls="assistant">✦ Ask the Studio <kbd>A</kbd></button>
+</header>
+
+<main class="deck" id="deck">
+
+<!-- 1 · Title -->
+<section class="slide center" data-title="Welcome">
+  <div class="kicker">Local-first · AI-assisted · End-to-end testing</div>
+  <h1 class="hero">AI E2E Automation <span class="grad">Studio</span></h1>
+  <p class="lead">Three ways to create a test. One checked test format. One engine. One honest report.</p>
+  <div class="hero-row">
+    <div class="pill">Interactive deck — several slides talk to the <strong>real</strong> running Studio</div>
+  </div>
+  <p class="muted small keys">← → navigate · <kbd>O</kbd> overview · <kbd>N</kbd> notes · <kbd>A</kbd> assistant · <kbd>L</kbd> laser · <kbd>F</kbd> full screen · <kbd>?</kbd> all shortcuts</p>
+  <aside class="notes">Welcome. In ~15 minutes: the problem, the idea, how it works — and live, real runs against the local Demo Shop.</aside>
+</section>
+
+<!-- 2 · Problem -->
+<section class="slide" data-title="The problem">
+  <div class="kicker">Why we built it</div>
+  <h2>The problem</h2>
+  <div class="grid3">
+    <div class="card bad fragment"><div class="icon">🐢</div><h3>Manual checking is slow</h3><p>Every website change means someone clicks through login, search, basket and checkout again — by hand.</p></div>
+    <div class="card bad fragment"><div class="icon">🧑‍💻</div><h3>Automation needs coders</h3><p>Testers know <em>what</em> to check, but writing automated test code is a specialist skill.</p></div>
+    <div class="card bad fragment"><div class="icon">💥</div><h3>Tests break easily</h3><p>Rename a button and many automated tests fail — even though the website still works.</p></div>
+  </div>
+  <p class="lead fragment">And AI tools that "write tests for you" raise new worries: <strong>Is the result real? Did my data leave the building? Did it quietly change what "correct" means?</strong></p>
+  <aside class="notes">Press → to reveal each pain point. The last line sets up trust and privacy as design goals.</aside>
+</section>
+
+<!-- 3 · Idea -->
+<section class="slide center" data-title="The idea">
+  <div class="kicker">The idea in one sentence</div>
+  <p class="quote">You <strong class="hl">describe</strong>, <strong class="hl">record</strong>, or let an assistant <strong class="hl">discover</strong> what to test. The Studio turns it into a checked, approved test, runs it in a real browser, and shows honest results with evidence — all on your own computer.</p>
+</section>
+
+<!-- 4 · Glossary -->
+<section class="slide" data-title="Glossary">
+  <div class="kicker">Words you will hear — click a card to flip it</div>
+  <h2>Interactive glossary</h2>
+  <div class="flip-grid" data-widget="glossary"></div>
+</section>
+
+<!-- 5 · Architecture -->
+<section class="slide" data-title="Architecture">
+  <div class="kicker">Architecture — click a mode to trace its path</div>
+  <h2>Three ways in, one way through</h2>
+  <div data-widget="architecture"></div>
+  <aside class="notes">Click A, B, then C. The highlighted path is the same after the first box — that is the whole point.</aside>
+</section>
+
+<!-- 6 · Mode A explained -->
+<section class="slide" data-title="Mode A">
+  <div class="kicker">Mode A</div>
+  <h2>Describe a feature</h2>
+  <ol class="steps">
+    <li class="fragment"><span class="num">1</span>Type the requirement in plain English</li>
+    <li class="fragment"><span class="num">2</span>The assistant suggests scenarios — normal cases, mistakes, edge cases, regressions</li>
+    <li class="fragment"><span class="num">3</span>An automatic check refuses anything vague or unsafe</li>
+    <li class="fragment"><span class="num">4</span>A person edits, approves or rejects each one</li>
+    <li class="fragment"><span class="num">5</span>Run → real results with screen, API and database evidence</li>
+  </ol>
+  <p class="muted fragment">Default assistant: the offline <strong>mock</strong> — predictable, no internet. Optional local or online models face exactly the same checks.</p>
+</section>
+
+<!-- 7 · Mode A LIVE -->
+<section class="slide wide" data-title="Live · Mode A">
+  <div class="kicker live-k">● Live · Mode A</div>
+  <h2>Generate, approve and run — for real</h2>
+  <div data-widget="mode-a"></div>
+  <aside class="notes">Generate, tick 2–4 scenarios (include the "Order placed" one), Approve &amp; run. Results come from the real engine.</aside>
+</section>
+
+<!-- 8 · Mode B -->
+<section class="slide wide" data-title="Mode B">
+  <div class="kicker">Mode B · Record and replay</div>
+  <h2>Show it once — the Studio writes it down</h2>
+  <div class="grid2">
+    <div>
+      <ul class="checks">
+        <li class="fragment">Records <em>what</em> you clicked by name — never screen coordinates</li>
+        <li class="fragment"><strong>Never records passwords</strong> — replaced by a safe server-side reference</li>
+        <li class="fragment">Floating toolbar adds checkpoints: <em>Assert visible / text / value</em></li>
+        <li class="fragment">Seeing is not proof: only checkpoints become checks</li>
+        <li class="fragment">Only the allowed website can be visited while recording</li>
+      </ul>
+      <div data-widget="recorder"></div>
+    </div>
+    <div class="shop-frame">
+      <div class="frame-bar"><span>Demo Shop (live)</span><a href="/shop/" target="_blank" rel="noreferrer">open in new tab ↗</a></div>
+      <iframe src="/shop/#/products" title="Demo Shop" loading="lazy"></iframe>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · Mode C -->
+<section class="slide wide" data-title="Live · Mode C">
+  <div class="kicker live-k">● Live · Mode C</div>
+  <h2>Agentic exploration — bounded and read-only</h2>
+  <div class="grid2">
+    <ul class="checks">
+      <li>Hard limits on pages, actions, depth and time</li>
+      <li>Will not log in, add to cart, order, pay or delete — those are listed as <em>blocked</em></li>
+      <li>Data-changing requests are stopped at the network level</li>
+      <li>Page text that looks like instructions is flagged and ignored</li>
+      <li>Proposals are built only from what it saw — and are drafts</li>
+    </ul>
+    <div data-widget="explorer"></div>
+  </div>
+</section>
+
+<!-- 10 · Engine -->
+<section class="slide" data-title="The engine">
+  <div class="kicker">The engine — press "Play" to animate a run</div>
+  <h2>What happens when you press Run</h2>
+  <div data-widget="pipeline"></div>
+  <div class="grid3 three-checks">
+    <div class="card ok"><h3>① The screen</h3><p class="small">"Order confirmed — total $2598.00" is visible.</p></div>
+    <div class="card ok"><h3>② The API</h3><p class="small">The back door returns quantity 2, total 2598 for that order.</p></div>
+    <div class="card ok"><h3>③ The database</h3><p class="small">Stored data independently holds the same order and numbers.</p></div>
+  </div>
+</section>
+
+<!-- 11 · Confidence calculator -->
+<section class="slide" data-title="Self-healing">
+  <div class="kicker">Locator intelligence — try the scoring yourself</div>
+  <h2>When a button changes: how confident is a replacement?</h2>
+  <p class="lead small">"Place order" was renamed "Complete purchase". Toggle what still matches and watch the confidence — the same weights the engine uses.</p>
+  <div data-widget="confidence"></div>
+</section>
+
+<!-- 12 · Healing lab LIVE -->
+<section class="slide wide" data-title="Live · Healing lab">
+  <div class="kicker live-k">● Live · Self-healing lab</div>
+  <h2>Break a button, approve a repair, watch it heal</h2>
+  <div data-widget="healing"></div>
+  <aside class="notes">Go 1 → 5 in order. Step 2 must show "Needs review"; step 4 must show "Passed after approved repair"; step 5 resets the registry.</aside>
+</section>
+
+<!-- 13 · Quiz -->
+<section class="slide" data-title="Quiz">
+  <div class="kicker">Audience quiz</div>
+  <h2>Which result label is right?</h2>
+  <div data-widget="quiz"></div>
+</section>
+
+<!-- 14 · Trust -->
+<section class="slide" data-title="Trust">
+  <div class="kicker">Trustworthy by design</div>
+  <h2>Why you can believe the results</h2>
+  <div class="grid3">
+    <div class="card ok fragment"><h3>No fake numbers</h3><p class="small">Every figure comes from runs that really happened.</p></div>
+    <div class="card ok fragment"><h3>Failures stay failures</h3><p class="small">A wrong price is <em>Failed</em> with diagnosis, screenshot and trace.</p></div>
+    <div class="card ok fragment"><h3>AI can't sneak through</h3><p class="small">Strict rules + drafts that need human approval.</p></div>
+    <div class="card ok fragment"><h3>No unreviewed code runs</h3><p class="small">The engine follows checked steps with built-in actions only.</p></div>
+    <div class="card ok fragment"><h3>Problems told apart</h3><p class="small">Bug · missing element · too slow · bad data · API/DB down · infrastructure.</p></div>
+    <div class="card ok fragment"><h3>Full audit trail</h3><p class="small">Who created, edited, approved, repaired, rolled back — and when.</p></div>
+  </div>
+</section>
+
+<!-- 15 · Privacy -->
+<section class="slide" data-title="Privacy">
+  <div class="kicker">Privacy and safety</div>
+  <h2>Stays on your computer</h2>
+  <div class="grid2">
+    <ul class="checks">
+      <li>Services listen only to your own machine (<code>127.0.0.1</code>)</li>
+      <li>Default AI needs <strong>no internet</strong></li>
+      <li>Online AI is <strong>off by default</strong> and labelled "sends data externally"</li>
+      <li>Tests may only visit <strong>allowed websites</strong></li>
+    </ul>
+    <ul class="checks">
+      <li>Passwords and keys stay on the server — reports show <code>[REDACTED]</code></li>
+      <li>No database commands from tests or AI — only safe, pre-written checks</li>
+      <li>Nothing is uploaded — evidence stays in <code>artifacts/</code></li>
+      <li>No GitHub/GitLab, cloud deployment or telemetry</li>
+    </ul>
+  </div>
+  <div data-widget="providers"></div>
+  <p class="small muted">Honesty note: a local demonstration tool — no Studio login, not assessed for production or compliance.</p>
+</section>
+
+<!-- 16 · Dashboard LIVE -->
+<section class="slide wide" data-title="Live · Dashboard">
+  <div class="kicker live-k">● Live · Dashboard</div>
+  <h2>Everything so far — straight from the database</h2>
+  <div data-widget="dashboard"></div>
+</section>
+
+<!-- 17 · Getting started -->
+<section class="slide" data-title="Getting started">
+  <div class="kicker">Getting started — click a box to copy</div>
+  <h2>Install once, start with one command</h2>
+  <div class="grid2">
+    <div>
+      <h3>Install (one time)</h3>
+      <pre class="copy" tabindex="0" role="button" aria-label="Copy install commands">cd C:\GitLab\demoproject
+npm ci
+npx playwright install chromium</pre>
+      <p class="small muted">Needs Node.js 22+. No Docker or separate database required.</p>
+    </div>
+    <div>
+      <h3>Start · stop</h3>
+      <pre class="copy" tabindex="0" role="button" aria-label="Copy start command">npm run dev:all</pre>
+      <p class="small">Studio <code>http://127.0.0.1:5173</code> · Shop <code>/shop/</code> · This deck <code>/presentation/</code></p>
+      <p class="small">Stop with <kbd>Ctrl</kbd>+<kbd>C</kbd>. Closed the window by mistake?</p>
+      <pre class="copy" tabindex="0" role="button" aria-label="Copy stop command">npm run db:local:stop</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 18 · Screens -->
+<section class="slide" data-title="Studio tour">
+  <div class="kicker">Tour — every card opens the real screen</div>
+  <h2>The 12 Studio screens</h2>
+  <div class="tour" data-widget="tour"></div>
+</section>
+
+<!-- 19 · Verification -->
+<section class="slide" data-title="Verification">
+  <div class="kicker">Evidence, not promises</div>
+  <h2>How it was verified</h2>
+  <div class="grid4 counters">
+    <div class="card ok center"><div class="big" data-count="54">0</div><p class="small">unit checks of the framework</p></div>
+    <div class="card ok center"><div class="big" data-count="39">0</div><p class="small">end-to-end checks (API, DB, UI, integration, generated)</p></div>
+    <div class="card ok center"><div class="big" data-count="3" data-suffix="/3">0</div><p class="small">creation modes through one engine</p></div>
+    <div class="card ok center"><div class="big" data-count="0">0</div><p class="small">known vulnerabilities in runtime dependencies</p></div>
+  </div>
+  <ul class="checks">
+    <li>A, B and C each create, approve and pass a test; rejected and invalid tests cannot run</li>
+    <li>A wrong expectation stays <em>Failed</em>; self-healing works end-to-end and rolls back</li>
+  </ul>
+</section>
+
+<!-- 20 · Status -->
+<section class="slide" data-title="Status">
+  <div class="kicker">Honest status</div>
+  <h2>Finished vs. not yet</h2>
+  <div class="grid3">
+    <div class="card ok"><h3>Finished &amp; tested</h3><ul class="small"><li>Demo Shop, API, database</li><li>Modes A, B, C</li><li>Approvals &amp; versions</li><li>One engine, three-way checks</li><li>Self-healing + roll back</li><li>CSV/JSON data, reports, evidence</li></ul></div>
+    <div class="card warn"><h3>Built, not tried live here</h3><ul class="small"><li>Real local AI model (Ollama)</li><li>Online AI service (off by default)</li><li>Docker (unavailable on build machine)</li></ul></div>
+    <div class="card"><h3>Not built (yet)</h3><ul class="small"><li>Studio sign-in and roles</li><li>Public practice-site adapters</li><li>Multi-product carts</li></ul></div>
+  </div>
+</section>
+
+<!-- 21 · Questions -->
+<section class="slide center" data-title="Questions">
+  <div class="kicker">Thank you</div>
+  <h1 class="hero">Questions?</h1>
+  <p class="lead">Ask the presenter — or ask the Studio itself.</p>
+  <button class="primary big-btn" id="ask-final">✦ Open “Ask the Studio”</button>
+  <p class="small muted">Guide: <code>README-FOR-EVERYONE.md</code> · Technical: <code>README.md</code> · Demo script: <code>docs/DEMO_SCRIPT.md</code></p>
+</section>
+
+</main>
+
+<aside class="assistant" id="assistant" aria-label="Ask the Studio assistant" hidden>
+  <header>
+    <div><strong>✦ Ask the Studio</strong><span class="muted small">Offline, rule-based. Can explain and run live actions. Nothing leaves this machine.</span></div>
+    <button class="ghost" id="assistant-close" aria-label="Close assistant">✕</button>
+  </header>
+  <div class="chat" id="chat" role="log" aria-live="polite"></div>
+  <div class="suggest" id="suggest"></div>
+  <form id="ask-form" autocomplete="off">
+    <input id="ask-input" placeholder="e.g. generate tests for login · how does self-healing work?" aria-label="Ask a question" maxlength="400" />
+    <button class="primary" type="submit">Ask</button>
+  </form>
+</aside>
+
+<div class="overview" id="overview" hidden role="dialog" aria-label="Slide overview"></div>
+<div class="help" id="help" hidden role="dialog" aria-label="Keyboard shortcuts">
+  <div class="help-card">
+    <h2>Shortcuts</h2>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></td><td>Next (reveals fragments first)</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Previous</td></tr>
+      <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>First / last slide</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Slide overview</td></tr>
+      <tr><td><kbd>N</kbd></td><td>Speaker notes</td></tr>
+      <tr><td><kbd>A</kbd></td><td>Ask the Studio assistant</td></tr>
+      <tr><td><kbd>L</kbd></td><td>Laser pointer</td></tr>
+      <tr><td><kbd>T</kbd> / <kbd>R</kbd></td><td>Start-pause / reset timer</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Full screen</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Print / save as PDF</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close panels</td></tr>
+    </table>
+    <button class="primary" id="help-close">Got it</button>
+  </div>
+</div>
+
+<nav class="chrome" aria-label="Slide controls">
+  <span id="slide-title"></span>
+  <span>
+    <button class="ghost" id="prev" aria-label="Previous slide">←</button>
+    <span id="counter"></span>
+    <button class="ghost" id="next" aria-label="Next slide">→</button>
+    <button class="ghost" id="overview-btn" aria-label="Slide overview">▦</button>
+    <button class="ghost" id="notes-btn" aria-pressed="false">Notes</button>
+    <button class="ghost" id="help-btn" aria-label="Keyboard shortcuts">?</button>
+  </span>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/apps/presentation/src/main.ts"></script>
+</body>
+</html>

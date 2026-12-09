@@ -1,0 +1,62 @@
+# Local-only stack. All published ports are bound to 127.0.0.1 so nothing is exposed to the network.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: showcase
+      POSTGRES_USER: showcase
+      POSTGRES_PASSWORD: showcase_local_only
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/db/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U showcase -d showcase"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    command: npm run start:api
+    environment:
+      DATABASE_URL: postgres://showcase:showcase_local_only@db:5432/showcase
+      PORT: 3000
+      API_HOST: 0.0.0.0
+      # Service-to-service addresses used by the engine's browser inside this container.
+      API_BASE_URL: http://api:3000
+      WEB_BASE_URL: http://web:5173
+      ALLOWED_TARGET_HOSTS: localhost,127.0.0.1,web,api
+      AI_PROVIDER: mock
+      RECORDER_HEADLESS: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - artifacts:/app/artifacts
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  web:
+    build: .
+    command: npm run dev:web
+    environment:
+      WEB_HOST: 0.0.0.0
+      API_PROXY_TARGET: http://api:3000
+      WEB_ALLOWED_HOSTS: web,localhost,127.0.0.1
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  artifacts:
