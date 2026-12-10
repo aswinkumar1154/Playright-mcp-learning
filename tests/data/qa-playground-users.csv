@@ -1,0 +1,5 @@
+name,email,password,confirmPassword,role
+Test User 1,test1@example.com,password123,password123,user
+Test User 2,test2@example.com,password123,password123,user
+Admin User,admin@example.com,admin123,admin123,admin
+QA Tester,qa@example.com,qa123,qa123,user

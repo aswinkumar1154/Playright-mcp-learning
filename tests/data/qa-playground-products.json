@@ -1,0 +1,42 @@
+[
+  {
+    "sku": "QA-ELEC-001",
+    "name": "QA Wireless Headphones",
+    "category": "electronics",
+    "price": 79.99,
+    "stock": 25,
+    "description": "Premium wireless headphones with noise cancellation"
+  },
+  {
+    "sku": "QA-CLTH-002",
+    "name": "QA Cotton T-Shirt",
+    "category": "clothing",
+    "price": 19.99,
+    "stock": 100,
+    "description": "100% organic cotton t-shirt"
+  },
+  {
+    "sku": "QA-BOOK-003",
+    "name": "QA Testing Handbook",
+    "category": "books",
+    "price": 39.99,
+    "stock": 50,
+    "description": "Complete guide to software testing"
+  },
+  {
+    "sku": "QA-HOME-004",
+    "name": "QA Smart LED Bulb",
+    "category": "home",
+    "price": 12.99,
+    "stock": 75,
+    "description": "WiFi-enabled smart LED bulb"
+  },
+  {
+    "sku": "QA-SPORT-005",
+    "name": "QA Yoga Mat",
+    "category": "sports",
+    "price": 24.99,
+    "stock": 40,
+    "description": "Non-slip yoga mat with carrying strap"
+  }
+]
