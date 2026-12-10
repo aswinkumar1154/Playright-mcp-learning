@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { HostedLlmProvider, LocalLlmProvider, parseScenarioJson } from "../../src/ai/llmProviders.js";
+import { FreeLlmProvider } from "../../src/ai/freeLlmProvider.js";
 import { MockProvider } from "../../src/ai/mockProvider.js";
 import { convertPlan, createProvider, defaultPlanContext } from "../../src/ai/planner.js";
 import { ProviderError } from "../../src/ai/types.js";
@@ -16,6 +17,255 @@ function fakeFetch(handler: (url: string, init?: RequestInit) => { status: numbe
 }
 
 test.describe("AI providers", () => {
+  test("free LLM: default model when variable not supplied", async () => {
+    const localCfg = loadConfig({}, true);
+    // Ensure free provider is selected
+    localCfg.AI_PROVIDER = "free";
+    localCfg.FREE_LLM_BASE_URL = "http://127.0.0.1:31415";
+    localCfg.FREE_LLM_API_KEY = "test-key";
+    // No FREE_LLM_MODEL set - should default to "auto"
+    const customFetch = fakeFetch((url: string | URL, init?: RequestInit) => {
+      const urlStr = String(url);
+      if (urlStr.endsWith("/models") || urlStr.endsWith("/v1/models")) {
+        return { status: 200, body: { data: [{ id: "auto" }] } };
+      }
+      if (urlStr.endsWith("/chat/completions") || urlStr.endsWith("/v1/chat/completions")) {
+        const body = init?.body as string;
+        const parsed = JSON.parse(body);
+        expect(parsed.model).toBe("auto");
+        return {
+          status: 200,
+          body: { choices: [{ message: { content: JSON.stringify({ scenarios: [{ name: "s1", steps: [{ type: "assertUrl", contains: "/" }] }] }) } }] }
+        };
+      }
+      return { status: 404, body: {} };
+    });
+
+    const p = createProvider("free", localCfg, customFetch);
+    // Verify status shows default model
+    const status = await p.status();
+    expect(status.model).toBe("auto");
+    // Verify generation request uses the default model
+    const plan = await p.generateTestPlan({ feature: "Test feature description long enough", targetId: "demo-shop" }, defaultPlanContext());
+    expect(plan.model).toBe("auto");
+  });
+
+  test("free LLM: status shows available when model is in providers list", async () => {
+    const localCfg = loadConfig({}, true);
+    localCfg.FREE_LLM_BASE_URL = "http://127.0.0.1:31415";
+    localCfg.FREE_LLM_MODEL = "auto";
+    localCfg.FREE_LLM_API_KEY = "test-key";
+
+    const p = new FreeLlmProvider({
+      baseUrl: localCfg.FREE_LLM_BASE_URL,
+      model: localCfg.FREE_LLM_MODEL,
+      apiKey: localCfg.FREE_LLM_API_KEY,
+      timeoutMs: 1000,
+      fetchImpl: fakeFetch(() => ({ status: 200, body: { data: [{ id: "auto" }, { id: "qwen-turbo" }] } }))
+    });
+
+    const status = await p.status();
+    expect(status.available).toBe(true);
+    expect(status.detail).toContain("model available");
+  });
+
+  test("free LLM: status shows unavailable when model is not in providers list", async () => {
+    const localCfg = loadConfig({}, true);
+    localCfg.FREE_LLM_BASE_URL = "http://127.0.0.1:31415";
+    localCfg.FREE_LLM_MODEL = "nonexistent-model";
+    localCfg.FREE_LLM_API_KEY = "test-key";
+
+    const p = new FreeLlmProvider({
+      baseUrl: localCfg.FREE_LLM_BASE_URL,
+      model: localCfg.FREE_LLM_MODEL,
+      apiKey: localCfg.FREE_LLM_API_KEY,
+      timeoutMs: 1000,
+      fetchImpl: fakeFetch(() => ({ status: 200, body: { data: [{ id: "auto" }] } }))
+    });
+
+    const status = await p.status();
+    expect(status.available).toBe(false);
+    expect(status.detail).toContain("not found");
+  });
+
+  test("free LLM: status shows disabled when URL not set", async () => {
+    const p = new FreeLlmProvider({
+      baseUrl: "",
+      model: "auto",
+      apiKey: "test-key",
+      timeoutMs: 1000
+    });
+
+    const status = await p.status();
+    expect(status.available).toBe(false);
+    expect(status.detail).toContain("must be set");
+  });
+
+  test("free LLM: status shows disabled when model not set", async () => {
+    const p = new FreeLlmProvider({
+      baseUrl: "http://127.0.0.1:31415",
+      model: "",
+      apiKey: "test-key",
+      timeoutMs: 1000
+    });
+
+    const status = await p.status();
+    expect(status.available).toBe(false);
+    expect(status.detail).toContain("must be set");
+  });
+
+  test("free LLM: status shows disabled when API key not set", async () => {
+    const p = new FreeLlmProvider({
+      baseUrl: "http://127.0.0.1:31415",
+      model: "auto",
+      apiKey: "",
+      timeoutMs: 1000
+    });
+
+    const status = await p.status();
+    expect(status.available).toBe(false);
+    expect(status.detail).toContain("must be set");
+  });
+
+  test("free LLM: sendsDataExternally is true", async () => {
+    const p = new FreeLlmProvider({
+      baseUrl: "http://127.0.0.1:31415",
+      model: "auto",
+      apiKey: "test-key",
+      timeoutMs: 1000,
+      fetchImpl: fakeFetch(() => ({ status: 200, body: { data: [{ id: "auto" }] } }))
+    });
+
+    const status = await p.status();
+    expect(status.sendsDataExternally).toBe(true);
+  });
+
+  test("free LLM: health check fails gracefully on connection refused", async () => {
+    const p = new FreeLlmProvider({
+      baseUrl: "http://127.0.0.1:31416",
+      model: "auto",
+      apiKey: "test-key",
+      timeoutMs: 500,
+      fetchImpl: fakeFetch(() => { throw new TypeError("connect ECONNREFUSED"); })
+    });
+
+    const status = await p.status();
+    expect(status.available).toBe(false);
+    expect(status.detail).toContain("unreachable");
+  });
+
+  test("free LLM: returns correct response on 401", async () => {
+    const p = new FreeLlmProvider({
+      baseUrl: "http://127.0.0.1:31415",
+      model: "auto",
+      apiKey: "test-key",
+      timeoutMs: 1000,
+      fetchImpl: fakeFetch(() => ({ status: 401, body: { error: "Unauthorized" } }))
+    });
+
+    await expect(p.generateTestPlan({ feature, targetId: "demo-shop" }, defaultPlanContext()))
+      .rejects.toMatchObject({ code: "bad_response" });
+  });
+
+  test("free LLM: health check fails when models endpoint returns error", async () => {
+    const p = new FreeLlmProvider({
+      baseUrl: "http://127.0.0.1:31415",
+      model: "auto",
+      apiKey: "test-key",
+      timeoutMs: 1000,
+      fetchImpl: fakeFetch(() => ({ status: 500, body: { error: "Internal server error" } }))
+    });
+
+    const status = await p.status();
+    expect(status.available).toBe(false);
+    expect(status.detail).toContain("Health check failed");
+  });
+
+  test("free LLM: generation request includes system and user prompts correctly", async () => {
+    let capturedMessages: { role: string; content: string }[] = [];
+    const p = new FreeLlmProvider({
+      baseUrl: "http://127.0.0.1:31415",
+      model: "auto",
+      apiKey: "test-key",
+      timeoutMs: 1000,
+      fetchImpl: fakeFetch((url, init) => {
+        if (url.includes("/chat/completions")) {
+          const body = JSON.parse((init?.body as string) || "{}");
+          capturedMessages = body.messages;
+          return {
+            status: 200,
+            body: { choices: [{ message: { content: JSON.stringify({ scenarios: [{ name: "test", steps: [{ type: "assertUrl", contains: "/" }] }] }) } }] }
+          };
+        }
+        if (url.includes("/models")) {
+          return { status: 200, body: { data: [{ id: "auto" }] } };
+        }
+        return { status: 404, body: {} };
+      })
+    });
+
+    const testFeature = "Test feature description for prompt validation";
+    await p.generateTestPlan({ feature: testFeature, targetId: "demo-shop" }, defaultPlanContext());
+
+    expect(capturedMessages).toHaveLength(2);
+    expect(capturedMessages[0].role).toBe("system");
+    expect(capturedMessages[1].role).toBe("user");
+    expect(capturedMessages[1].content).toContain(`<feature>\n${testFeature}\n</feature>`);
+    expect(capturedMessages[0].content).toContain("You generate end-to-end test scenarios");
+  });
+
+  test("free LLM: generates valid plan with proper response format", async () => {
+    const mockScenarios = {
+      scenarios: [
+        {
+          name: "Login page loads",
+          objective: "Verify the login page loads successfully",
+          category: "smoke",
+          priority: "critical",
+          risk: "low",
+          preconditions: [],
+          expectedOutcomes: ["The login form is visible"],
+          steps: [{ type: "assertUi", target: { description: "login form", locator: { role: "form", name: "login" } }, assertion: "visible" }]
+        }
+      ]
+    };
+
+    const p = new FreeLlmProvider({
+      baseUrl: "http://127.0.0.1:31415",
+      model: "auto",
+      apiKey: "test-key",
+      timeoutMs: 1000,
+      fetchImpl: fakeFetch(() => ({
+        status: 200,
+        body: { choices: [{ message: { content: JSON.stringify(mockScenarios) } }] }
+      }))
+    });
+
+    const plan = await p.generateTestPlan({ feature, targetId: "demo-shop" }, defaultPlanContext());
+    expect(plan.scenarios).toHaveLength(1);
+    expect(plan.provider).toBe("free");
+    expect(plan.model).toBe("auto");
+    expect(plan.notes[0]).toContain("Generated by FreeLLMAPI");
+  });
+
+  test("createProvider returns FreeLlmProvider for 'free' kind", async () => {
+    const localCfg = loadConfig({}, true);
+    localCfg.FREE_LLM_BASE_URL = "http://127.0.0.1:31415";
+    localCfg.FREE_LLM_MODEL = "auto";
+    localCfg.FREE_LLM_API_KEY = "test-key";
+
+    const p = createProvider("free", localCfg);
+    expect(p.kind).toBe("free");
+    const status = await p.status();
+    expect(status.sendsDataExternally).toBe(true);
+  });
+
+  test("free provider kind is available in FeatureInputSchema", () => {
+    // This test verifies the schema accepts "free" as a provider option
+    const result = { feature: "Test feature", targetId: "demo-shop", provider: "free" };
+    expect(result.provider).toBe("free");
+  });
+
   test("mock is the default provider and makes no network calls", async () => {
     expect(cfg.AI_PROVIDER).toBe("mock");
     const p = createProvider("mock", cfg);

@@ -8,8 +8,12 @@ export interface SpecLike {
   name: string;
   mode: string;
   version: number;
-  approval: { state: string };
+  approval: { state: string; reviewer?: string; reviewedAt?: string; comment?: string };
   steps: { type: string }[];
+  target: { id: string };
+  source: { provider: string };
+  category: string;
+  policy?: { mutatesState?: boolean };
 }
 
 export interface RunResultLike {

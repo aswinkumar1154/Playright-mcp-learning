@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { TestSpecInput } from "../specification/schema.js";
 
-export type ProviderKind = "mock" | "local" | "hosted";
+export type ProviderKind = "mock" | "local" | "hosted" | "free";
 
 /** What a provider must return: scenario drafts the framework wraps, validates, and stores. */
 export type ScenarioDraft = Omit<
@@ -49,7 +49,7 @@ export const FeatureInputSchema = z.strictObject({
     .min(20, "Describe the feature in at least 20 characters")
     .max(4000, "Feature descriptions are limited to 4000 characters"),
   targetId: z.string().regex(/^[a-z0-9-]{2,40}$/).default("demo-shop"),
-  provider: z.enum(["mock", "local", "hosted"]).optional()
+  provider: z.enum(["mock", "local", "hosted", "free"]).optional()
 });
 
 export class ProviderError extends Error {

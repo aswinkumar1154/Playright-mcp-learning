@@ -22,7 +22,7 @@ const envSchema = z.object({
   WEB_BASE_URL: z.string().default("http://127.0.0.1:5173"),
   ALLOWED_TARGET_HOSTS: z.string().default("localhost,127.0.0.1"),
   ARTIFACTS_DIR: z.string().default("artifacts"),
-  AI_PROVIDER: z.enum(["mock", "local", "hosted"]).default("mock"),
+  AI_PROVIDER: z.enum(["mock", "local", "hosted", "free"]).default("mock"),
   LOCAL_LLM_BASE_URL: z.string().default("http://127.0.0.1:11434"),
   LOCAL_LLM_MODEL: z.string().default(""),
   LOCAL_LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
@@ -30,6 +30,9 @@ const envSchema = z.object({
   HOSTED_LLM_BASE_URL: z.string().default(""),
   HOSTED_LLM_MODEL: z.string().default(""),
   HOSTED_LLM_API_KEY: z.string().default(""),
+  FREE_LLM_BASE_URL: z.string().default("http://127.0.0.1:31415/v1"),
+  FREE_LLM_MODEL: z.string().default(""),
+  FREE_LLM_API_KEY: z.string().default(""),
   DEMO_USER_PASSWORD: z.string().min(8).default("demo-password-123"),
   RUN_CONCURRENCY: z.coerce.number().int().min(1).max(4).default(2),
   RECORDER_HEADLESS: boolFromEnv
@@ -77,6 +80,14 @@ export function getTargets(cfg: AppConfig = loadConfig()): TargetDefinition[] {
       baseUrl: `${cfg.WEB_BASE_URL.replace(/\/$/, "")}/shop/`,
       apiBaseUrl: cfg.API_BASE_URL.replace(/\/$/, ""),
       description: "Local React/Express/PostgreSQL product and order workflow with deterministic seed data.",
+      allowStateChange: true
+    },
+    {
+      id: "qa-playground",
+      name: "QA Playground",
+      baseUrl: "http://127.0.0.1:3020",
+      apiBaseUrl: "http://127.0.0.1:3020/api",
+      description: "Demo e-commerce app for UI/API/SQL automation practice with intentional bugs.",
       allowStateChange: true
     }
   ];

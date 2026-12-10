@@ -49,6 +49,24 @@ HOSTED_LLM_API_KEY=<key>                     # server environment only
 * The key is read from the environment, never returned by any endpoint (settings only show `hostedKeyConfigured`).
 * Selecting `hosted` in the UI is refused unless `HOSTED_LLM_ENABLED=true`.
 
+## FreeLLMAPI (optional, OpenAI-compatible)
+
+```dotenv
+AI_PROVIDER=free               # or select it in the UI
+FREE_LLM_BASE_URL=http://127.0.0.1:31415/v1
+FREE_LLM_MODEL=auto            # "auto" requests the gateway's default model
+FREE_LLM_API_KEY=<key>         # server environment only
+```
+
+* OpenAI-compatible `GET /v1/models` (health check) and `POST /v1/chat/completions` with `response_format: json_object`.
+* **Privacy:** enabling this sends the feature description, the seeded product list and the element catalogue to the
+  configured endpoint. Source code, traces, screenshots, recordings, cookies, tokens and database contents are never
+  sent. The UI marks the provider "sends data externally".
+* Default model is `"auto"` when `FREE_LLM_MODEL` is unset; the gateway selects the model.
+* The API key is read from the environment, never returned by any endpoint (settings only show `freeKeyConfigured`).
+* Selecting `free` in the UI is refused unless `FREE_LLM_BASE_URL`, `FREE_LLM_MODEL`, and `FREE_LLM_API_KEY` are set.
+* Health check verifies the configured model exists in the `/models` list; otherwise the provider is reported as unavailable.
+
 ## Prompt-injection posture
 
 The system prompt states that `<feature>` and `<reference_data>` are data. Regardless, the output passes the same
@@ -61,3 +79,6 @@ fields are rejected, and every generated spec starts as a draft that a human mus
 * Local and hosted adapters: unit-tested with mocked `fetch` (timeouts, unreachable endpoints, model missing,
   invalid JSON, non-loopback endpoint, disabled by default, HTTPS requirement). **No live request has been made**
   in this environment (no Ollama endpoint, no hosted credentials), so live integration is unverified.
+* FreeLLMAPI: unit-tested with mocked `fetch` (default model, status states, connection refused, 401, prompt construction,
+  plan generation, factory). **No live request has been made** in this environment (no FreeLLMAPI gateway running),
+  so live integration is unverified.

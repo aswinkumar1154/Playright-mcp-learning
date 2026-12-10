@@ -74,7 +74,15 @@ export function DesignerPage() {
             <select value={provider} onChange={(e) => setProvider(e.target.value)} aria-label="AI provider">
               {(providers.data?.providers ?? []).map((p) => (
                 <option key={p.kind} value={p.kind} disabled={!p.available}>
-                  {p.kind === "mock" ? "Mock (deterministic, offline)" : p.kind === "local" ? "Local LLM" : "Hosted LLM (sends data externally)"}
+                  {p.kind === "mock"
+                    ? "Mock (deterministic, offline)"
+                    : p.kind === "local"
+                    ? "Local LLM"
+                    : p.kind === "hosted"
+                    ? "Hosted LLM (sends data externally)"
+                    : p.kind === "free"
+                    ? "FreeLLMAPI (OpenAI-compatible)"
+                    : p.kind}
                   {!p.available ? " — unavailable" : ""}
                 </option>
               ))}
@@ -85,7 +93,13 @@ export function DesignerPage() {
           </button>
           <span className="muted">{providerInfo?.detail}</span>
         </div>
-        {providerInfo?.sendsDataExternally && <p className="warn">The hosted provider sends the feature text and element catalogue to an external service.</p>}
+        {(providerInfo?.sendsDataExternally || providerInfo?.kind === "free") && (
+          <p className="warn">
+            {providerInfo?.kind === "free"
+              ? "FreeLLMAPI sends the feature text and element catalogue to the configured OpenAI-compatible endpoint."
+              : "The hosted provider sends the feature text and element catalogue to an external service."}
+          </p>
+        )}
         <ErrorBox error={error} issues={issuesOf(error)} />
       </Panel>
 

@@ -27,7 +27,7 @@ RECORDER_TEST_HOOKS=
 # Demo shop accounts (customer@demo.local, qa@demo.local). Demo-only password.
 DEMO_USER_PASSWORD=demo-password-123
 
-# AI provider: mock (default, deterministic, offline) | local | hosted
+# AI provider: mock (default, deterministic, offline) | local | hosted | free
 AI_PROVIDER=mock
 
 # Optional local LLM (Ollama-compatible). Loopback only. Models are never downloaded automatically.
@@ -42,11 +42,22 @@ HOSTED_LLM_BASE_URL=
 HOSTED_LLM_MODEL=
 HOSTED_LLM_API_KEY=
 
+# Optional FreeLLMAPI (OpenAI-compatible). DISABLED by default.
+# Enabling it sends the feature text and element catalogue to the configured endpoint.
+FREE_LLM_BASE_URL=
+FREE_LLM_MODEL=auto
+FREE_LLM_API_KEY=
+
 # Vite dev server (Docker only)
 WEB_HOST=127.0.0.1
 API_PROXY_TARGET=http://127.0.0.1:3000
 WEB_ALLOWED_HOSTS=localhost,127.0.0.1
-```
+
+# QA Playground target port
+QA_PLAYGROUND_PORT=3020
+
+# QA Playground database path
+QA_PLAYGROUND_DB_PATH=apps/qa-playground/data/qa-playground.db
 
 | Variable | Used by | Notes |
 | --- | --- | --- |
@@ -56,6 +67,7 @@ WEB_ALLOWED_HOSTS=localhost,127.0.0.1
 | `RUN_CONCURRENCY` | job manager | Max simultaneous engine runs (1–4). |
 | `RECORDER_TEST_HOOKS` | recorder | `1` allows `exposeCdp` for automated recorder tests. |
 | `HOSTED_LLM_*` | hosted adapter | Requires `HOSTED_LLM_ENABLED=true` **and** HTTPS base URL, model and key. |
+| `FREE_LLM_*` | free adapter | Requires all three: `FREE_LLM_BASE_URL`, `FREE_LLM_MODEL`, `FREE_LLM_API_KEY`. Default model is `auto`. |
 
 > The repository's `.env.example` predates this file and could not be updated from the editor used to build
 > this version (content-exclusion rule). Treat this document as the authoritative reference; the old

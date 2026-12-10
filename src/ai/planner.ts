@@ -3,6 +3,7 @@ import { describeElementCatalog, SHOP_PRODUCTS } from "../framework/pages/shopEl
 import { draftEnvelope, validateSpec, type CreationMode, type TestSpec, type ValidationIssue } from "../specification/schema.js";
 import { slugify } from "../specification/safety.js";
 import { HostedLlmProvider, LocalLlmProvider } from "./llmProviders.js";
+import { FreeLlmProvider } from "./freeLlmProvider.js";
 import { MockProvider } from "./mockProvider.js";
 import type { AIProvider, PlanContext, ProviderKind, ProviderPlan } from "./types.js";
 import { ProviderError } from "./types.js";
@@ -19,6 +20,14 @@ export function createProvider(kind: ProviderKind, cfg: AppConfig, fetchImpl?: t
         baseUrl: cfg.HOSTED_LLM_BASE_URL,
         model: cfg.HOSTED_LLM_MODEL,
         apiKey: cfg.HOSTED_LLM_API_KEY,
+        timeoutMs: cfg.LOCAL_LLM_TIMEOUT_MS,
+        fetchImpl
+      });
+    case "free":
+      return new FreeLlmProvider({
+        baseUrl: cfg.FREE_LLM_BASE_URL,
+        model: cfg.FREE_LLM_MODEL || "auto",
+        apiKey: cfg.FREE_LLM_API_KEY,
         timeoutMs: cfg.LOCAL_LLM_TIMEOUT_MS,
         fetchImpl
       });

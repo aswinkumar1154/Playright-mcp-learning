@@ -8,3 +8,7 @@ artifacts/
 .env
 .env.*
 !.env.example
+
+# SQLite databases (runtime data, not schema or seed files)
+apps/qa-playground/data/*.db
+*.db

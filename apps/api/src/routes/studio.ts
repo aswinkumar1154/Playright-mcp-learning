@@ -20,6 +20,9 @@ import { generateTypeScript } from "../../../../src/specification/codegen.js";
 import { audit, SpecRepository, SpecValidationError } from "../../../../src/specification/repository.js";
 import { redact, resolveTargetUrl, safeJoin } from "../../../../src/specification/safety.js";
 import { APPROVAL_STATES, draftEnvelope, validateSpec, type TestSpec } from "../../../../src/specification/schema.js";
+import { qaPlaygroundRouter, createQAPlaygroundServices } from "./qaPlayground.js";
+import { QA_PLAYGROUND_TARGET_ID } from "../../../../src/specification/qaPlaygroundSchema.js";
+import { QAPlaygroundSqliteAdapter, getSqliteAdapter } from "../../../../src/framework/db/sqliteAdapter.js";
 
 const reviewer = z.string().trim().min(2).max(100).regex(/^[\w .@'-]+$/, "Reviewer name contains unsupported characters");
 const idParam = z.string().regex(/^[a-z0-9][a-z0-9-]{1,79}$/);
@@ -64,6 +67,18 @@ export function studioRouter(services: StudioServices): Router {
   const specs = new SpecRepository(db);
   const locators = new LocatorRegistry(db);
   const cfg = loadConfig();
+  const qaSqlite = getSqliteAdapter();
+
+  // Connect to SQLite on first use
+  async function ensureSqlite(): Promise<void> {
+    if (!qaSqlite.getDb()) {
+      await qaSqlite.connect();
+      const verified = await qaSqlite.verifySchema();
+      if (!verified) {
+        console.warn("[QA Playground] SQLite schema verification failed - tables may be missing");
+      }
+    }
+  }
 
   // ---------------------------------------------------------------- overview
   r.get(
@@ -97,7 +112,7 @@ export function studioRouter(services: StudioServices): Router {
   r.get(
     "/ai/providers",
     h(async (_req, res) => {
-      const statuses = await Promise.all((["mock", "local", "hosted"] as const).map((k) => createProvider(k, cfg).status()));
+      const statuses = await Promise.all((["mock", "local", "hosted", "free"] as const).map((k) => createProvider(k, cfg).status()));
       res.json({ selected: await selectedProvider(), providers: statuses });
     })
   );
@@ -105,10 +120,13 @@ export function studioRouter(services: StudioServices): Router {
   r.put(
     "/ai/settings",
     h(async (req, res) => {
-      const body = z.strictObject({ provider: z.enum(["mock", "local", "hosted"]), reviewer }).safeParse(req.body);
+      const body = z.strictObject({ provider: z.enum(["mock", "local", "hosted", "free"]), reviewer }).safeParse(req.body);
       if (!body.success) return bad(res, body.error.issues);
       if (body.data.provider === "hosted" && !cfg.HOSTED_LLM_ENABLED) {
         return res.status(409).json({ error: "Hosted LLM is disabled. Set HOSTED_LLM_ENABLED=true and its credentials in the server environment first." });
+      }
+      if (body.data.provider === "free" && !cfg.FREE_LLM_BASE_URL) {
+        return res.status(409).json({ error: "FreeLLMAPI is not configured. Set FREE_LLM_BASE_URL, FREE_LLM_MODEL, and FREE_LLM_API_KEY in the server environment first." });
       }
       await db.query(
         `INSERT INTO studio_settings(key, value, updated_at) VALUES ('ai.provider', $1, NOW()) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=NOW()`,
@@ -614,7 +632,10 @@ export function studioRouter(services: StudioServices): Router {
           localModel: cfg.LOCAL_LLM_MODEL || null,
           hostedEnabled: cfg.HOSTED_LLM_ENABLED,
           hostedModel: cfg.HOSTED_LLM_MODEL || null,
-          hostedKeyConfigured: Boolean(cfg.HOSTED_LLM_API_KEY)
+          hostedKeyConfigured: Boolean(cfg.HOSTED_LLM_API_KEY),
+          freeEndpoint: cfg.FREE_LLM_BASE_URL,
+          freeModel: cfg.FREE_LLM_MODEL || "auto",
+          freeKeyConfigured: Boolean(cfg.FREE_LLM_API_KEY)
         },
         database: "configured on the server (connection string is never exposed)"
       });
@@ -639,6 +660,109 @@ export function studioRouter(services: StudioServices): Router {
       if (!existsSync(file)) return res.status(404).end();
       const m = JSON.parse(await readFile(file, "utf8"));
       res.json({ runId: m.runId, options: m.options, specs: m.entries.map((e: { spec: TestSpec; parameterSets: unknown[] }) => ({ id: e.spec.id, version: e.spec.version, parameterSets: e.parameterSets.length })) });
+    })
+  );
+
+  // ---------------------------------------------------------------- QA Playground Integration
+  // Mount the QA Playground sub-router under /qa-playground
+  const qaServices = createQAPlaygroundServices();
+  // Mount QA Playground sub-router at /api/studio/qa-playground/
+  r.use("/qa-playground", qaPlaygroundRouter(qaServices));
+
+  // ---------------------------------------------------------------- QA Playground Integration
+  // Add API routes for QA Playground-specific operations
+  r.post(
+    "/qa-playground/api",
+    h(async (req, res) => {
+      const body = z.strictObject({
+        targetId: z.string().default("qa-playground"),
+        method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
+        path: z.string().regex(/^\/(api|health)(\/|\?|$)/, "API paths must start with /api or /health"),
+        body: z.unknown().optional()
+      }).safeParse(req.body);
+      if (!body.success) return bad(res, body.error.issues);
+      const target = getTarget(body.data.targetId, cfg);
+      if (!target) return bad(res, [], "Unknown target");
+      const url = resolveTargetUrl(target.apiBaseUrl, body.data.path, cfg.allowedHosts);
+      const started = Date.now();
+      const tag = `console-${newRunId().slice(4)}`;
+      try {
+        const resp = await fetch(url, {
+          method: body.data.method,
+          headers: { "Content-Type": "application/json", "X-Test-Run-Id": tag },
+          body: body.data.body === undefined || body.data.method === "GET" ? undefined : JSON.stringify(body.data.body),
+          signal: AbortSignal.timeout(10000)
+        });
+        const text = await resp.text();
+        let parsed: unknown = text;
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          /* keep text */
+        }
+        res.json({ status: resp.status, durationMs: Date.now() - started, body: redact(parsed), testTag: tag });
+      } catch (err) {
+        res.status(502).json({ error: `Request failed: ${(err as Error).message}`, kind: "transport" });
+      }
+    })
+  );
+
+  // ---------------------------------------------------------------- QA Playground API Console
+  r.post(
+    "/qa-playground/console",
+    h(async (req, res) => {
+      const body = z.strictObject({
+        targetId: z.string().default("qa-playground"),
+        method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
+        path: z.string().regex(/^\/(api|health)(\/|\?|$)/, "API paths must start with /api or /health"),
+        body: z.unknown().optional()
+      }).safeParse(req.body);
+      if (!body.success) return bad(res, body.error.issues);
+      const target = getTarget(body.data.targetId, cfg);
+      if (!target) return bad(res, [], "Unknown target");
+      const url = resolveTargetUrl(target.apiBaseUrl, body.data.path, cfg.allowedHosts);
+      const started = Date.now();
+      const tag = `console-${newRunId().slice(4)}`;
+      try {
+        const resp = await fetch(url, {
+          method: body.data.method,
+          headers: { "Content-Type": "application/json", "X-Test-Run-Id": tag },
+          body: body.data.body === undefined || body.data.method === "GET" ? undefined : JSON.stringify(body.data.body),
+          signal: AbortSignal.timeout(10000)
+        });
+        const text = await resp.text();
+        let parsed: unknown = text;
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          /* keep text */
+        }
+        res.json({ status: resp.status, durationMs: `Response took ${Date.now() - started}ms`, body: redact(parsed), testTag: tag });
+      } catch (err) {
+        res.status(502).json({ error: `Request failed: ${(err as Error).message}`, kind: "transport" });
+      }
+    })
+  );
+
+  // ---------------------------------------------------------------- QA Playground Database Access
+  r.post(
+    "/qa-playground/db",
+    h(async (req, res) => {
+      const body = z.strictObject({
+        query: z.enum([
+          "userById", "userByEmail", "productById", "productBySku",
+          "productsByCategory", "orderById", "ordersByUser", "orderItemsByOrder"
+        ]),
+        params: z.record(z.string(), z.unknown())
+      }).safeParse(req.body);
+      if (!body.success) return bad(res, body.error.issues);
+      await ensureSqlite();
+      try {
+        const rows = await qaSqlite.runNamedQuery(body.data.query, body.data.params);
+        res.json({ query: body.data.query, params: body.data.params, rows });
+      } catch (err) {
+        res.status(400).json({ error: (err as Error).message });
+      }
     })
   );
 
